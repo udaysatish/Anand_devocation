@@ -171,8 +171,7 @@ class OnboardingScreen extends StatelessWidget {
                         key: const ValueKey('skip'),
                         onPressed: () async {
                           await authProvider.completeOnboarding();
-                          Navigator.pushReplacementNamed(
-                              context, AppRoutes.login);
+                          context.go(AppRoutes.login);
                         },
                         style: TextButton.styleFrom(
                           padding: const EdgeInsets.symmetric(
