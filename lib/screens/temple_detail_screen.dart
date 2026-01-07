@@ -22,6 +22,44 @@ class _TempleDetailScreenState extends State<TempleDetailScreen> {
   bool _isDescriptionExpanded = false;
   String? _selectedDarshanOptionId;
   DateTime? _selectedDate;
+  bool _includeHotelStay = false;
+  int _tripDays = 1;
+  String? _selectedHotelOptionId;
+  List<HotelOption> _hotelOptions = [];
+
+  // Sample hotel options (in real app, fetch from API/provider)
+  final List<HotelOption> _defaultHotelOptions = [
+    HotelOption(
+      id: 'hotel1',
+      name: 'Premium Hotel',
+      pricePerNight: 2500,
+      rating: 4.5,
+      amenities: ['Free WiFi', 'Breakfast', 'Swimming Pool', 'AC'],
+      distanceFromTemple: '1.2 km',
+    ),
+    HotelOption(
+      id: 'hotel2',
+      name: 'Standard Hotel',
+      pricePerNight: 1500,
+      rating: 4.0,
+      amenities: ['Free WiFi', 'Breakfast', 'AC'],
+      distanceFromTemple: '2.5 km',
+    ),
+    HotelOption(
+      id: 'hotel3',
+      name: 'Budget Hotel',
+      pricePerNight: 800,
+      rating: 3.5,
+      amenities: ['Free WiFi', 'AC'],
+      distanceFromTemple: '3.0 km',
+    ),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _hotelOptions = _defaultHotelOptions;
+  }
 
   void _shareTemple(BuildContext context, Temple temple) async {
     try {
@@ -92,45 +130,43 @@ class _TempleDetailScreenState extends State<TempleDetailScreen> {
         (option) => option.id == _selectedDarshanOptionId!,
       );
 
-      // Navigate to booking confirmation or next screen
-      // You can adjust this based on your app flow
+      HotelOption? selectedHotel;
+      if (_includeHotelStay && _selectedHotelOptionId != null) {
+        selectedHotel = _hotelOptions.firstWhere(
+          (hotel) => hotel.id == _selectedHotelOptionId!,
+        );
+      }
+
+      // Navigate to booking confirmation
       context.pushNamed('bookingConfirmation', extra: {
         'templeId': temple.id,
         'templeName': temple.name,
         'darshanOption': darshanOption,
         'selectedDate': _selectedDate,
+        'includeHotelStay': _includeHotelStay,
+        'tripDays': _tripDays,
+        'hotelOption': selectedHotel,
       });
-
-      // Or show a confirmation dialog first
-      /*
-      showDialog(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Confirm Booking'),
-          content: Text(
-              'Confirm booking for ${temple.name} on ${DateFormat('dd MMM yyyy').format(_selectedDate!)}?'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                Navigator.pop(context);
-                _completeBooking(context, temple);
-              },
-              child: const Text('Confirm'),
-            ),
-          ],
-        ),
-      );
-      */
     }
   }
 
   void _completeBooking(BuildContext context, Temple temple) {
     final bookingProvider =
         Provider.of<BookingProvider>(context, listen: false);
+
+    final darshanPrice = temple.darshanOptions
+        .firstWhere((option) => option.id == _selectedDarshanOptionId!)
+        .price;
+
+    double hotelTotal = 0;
+    if (_includeHotelStay && _selectedHotelOptionId != null) {
+      final hotelOption = _hotelOptions.firstWhere(
+        (hotel) => hotel.id == _selectedHotelOptionId!,
+      );
+      hotelTotal = hotelOption.pricePerNight * _tripDays;
+    }
+
+    final totalAmount = darshanPrice + hotelTotal;
 
     bookingProvider.addBooking(
       templeId: temple.id,
@@ -141,9 +177,8 @@ class _TempleDetailScreenState extends State<TempleDetailScreen> {
       darshanType: temple.darshanOptions
           .firstWhere((option) => option.id == _selectedDarshanOptionId!)
           .type,
-      amount: temple.darshanOptions
-          .firstWhere((option) => option.id == _selectedDarshanOptionId!)
-          .price,
+      amount: totalAmount,
+     
     );
 
     ScaffoldMessenger.of(context).showSnackBar(
@@ -156,10 +191,29 @@ class _TempleDetailScreenState extends State<TempleDetailScreen> {
         ),
       ),
     );
+  }
 
-    // Navigate back or to confirmation screen
-    // context.pop();
-    // context.pushNamed('myTrips');
+  // Calculate total price
+  double _calculateTotal(Temple temple) {
+    double total = 0;
+
+    // Add darshan price
+    if (_selectedDarshanOptionId != null) {
+      final darshanOption = temple.darshanOptions.firstWhere(
+        (option) => option.id == _selectedDarshanOptionId!,
+      );
+      total += darshanOption.price;
+    }
+
+    // Add hotel price if included
+    if (_includeHotelStay && _selectedHotelOptionId != null) {
+      final hotelOption = _hotelOptions.firstWhere(
+        (hotel) => hotel.id == _selectedHotelOptionId!,
+      );
+      total += hotelOption.pricePerNight * _tripDays;
+    }
+
+    return total;
   }
 
   @override
@@ -169,6 +223,19 @@ class _TempleDetailScreenState extends State<TempleDetailScreen> {
     final backgroundColor = theme.colorScheme.background;
     final templeProvider = Provider.of<TempleProvider>(context);
     final temple = templeProvider.getTempleById(widget.templeId);
+
+    final totalPrice = _calculateTotal(temple);
+    final darshanPrice = _selectedDarshanOptionId != null
+        ? temple.darshanOptions
+            .firstWhere((option) => option.id == _selectedDarshanOptionId!)
+            .price
+        : 0;
+    final hotelPrice = _includeHotelStay && _selectedHotelOptionId != null
+        ? _hotelOptions
+                .firstWhere((hotel) => hotel.id == _selectedHotelOptionId!)
+                .pricePerNight *
+            _tripDays
+        : 0;
 
     return Scaffold(
       backgroundColor: backgroundColor,
@@ -401,6 +468,12 @@ class _TempleDetailScreenState extends State<TempleDetailScreen> {
                   if (_selectedDarshanOptionId != null)
                     _buildDateSelection(context),
                   const SizedBox(height: 32),
+                  if (_selectedDate != null && _selectedDarshanOptionId != null)
+                    _buildTripPlanningSection(context, temple),
+                  const SizedBox(height: 32),
+                  if (_includeHotelStay && _selectedDate != null)
+                    _buildHotelOptionsSection(context, primaryColor),
+                  const SizedBox(height: 32),
                   Container(
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
@@ -568,90 +641,150 @@ class _TempleDetailScreenState extends State<TempleDetailScreen> {
             ),
           ],
         ),
-        child: Row(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Expanded(
-              flex: 2,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    _selectedDarshanOptionId != null
-                        ? 'Selected Option'
-                        : 'Starting from',
-                    style: TextStyle(
-                      color: Colors.grey[600],
-                      fontSize: 12,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    _selectedDarshanOptionId != null
-                        ? '₹${temple.darshanOptions.firstWhere((opt) => opt.id == _selectedDarshanOptionId).price.toInt()}'
-                        : '₹${temple.darshanOptions.isNotEmpty ? temple.darshanOptions.map((e) => e.price).reduce((a, b) => a < b ? a : b).toInt() : 0}',
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF8B5CF6),
-                    ),
-                  ),
-                  if (_selectedDate != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Text(
-                        DateFormat('dd MMM yyyy').format(_selectedDate!),
+            // Price Breakdown
+            if (_selectedDarshanOptionId != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (darshanPrice > 0)
+                      _buildPriceRow('Darshan', '₹${darshanPrice.toInt()}'),
+                    if (_includeHotelStay && hotelPrice > 0)
+                      _buildPriceRow(
+                        'Hotel (${_tripDays} ${_tripDays == 1 ? 'night' : 'nights'})',
+                        '₹${hotelPrice.toInt()}',
+                      ),
+                    if (_selectedDarshanOptionId != null &&
+                        (darshanPrice > 0 || hotelPrice > 0))
+                      Divider(
+                        color: Colors.grey.shade300,
+                        height: 20,
+                      ),
+                    if (_selectedDarshanOptionId != null)
+                      _buildPriceRow(
+                        'Total',
+                        '₹${totalPrice.toInt()}',
+                        isTotal: true,
+                      ),
+                  ],
+                ),
+              ),
+            Row(
+              children: [
+                Expanded(
+                  flex: 2,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _selectedDarshanOptionId != null
+                            ? 'Selected Option'
+                            : 'Starting from',
                         style: TextStyle(
                           color: Colors.grey[600],
                           fontSize: 12,
                         ),
                       ),
-                    ),
-                ],
-              ),
-            ),
-            Expanded(
-              flex: 3,
-              child: ElevatedButton(
-                onPressed: _selectedDarshanOptionId != null &&
-                        _selectedDate != null
-                    ? () {
-                        final darshanOption = temple.darshanOptions.firstWhere(
-                          (opt) => opt.id == _selectedDarshanOptionId!,
-                        );
-
-                        context.pushNamed('bookNow', extra: {
-                          'templeId': temple.id,
-                          'darshanOptionId': _selectedDarshanOptionId!,
-                          'selectedDate': _selectedDate!,
-                        });
-                      }
-                    : null,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF8B5CF6),
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  elevation: 0,
-                  shadowColor: const Color(0xFF8B5CF6).withOpacity(0.3),
-                ),
-                child: const Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.book_online_rounded, size: 18),
-                    SizedBox(width: 6),
-                    Text(
-                      'Book Now',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
+                      const SizedBox(height: 2),
+                      Text(
+                        _selectedDarshanOptionId != null
+                            ? '₹${totalPrice.toInt()}'
+                            : '₹${temple.darshanOptions.isNotEmpty ? temple.darshanOptions.map((e) => e.price).reduce((a, b) => a < b ? a : b).toInt() : 0}',
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF8B5CF6),
+                        ),
                       ),
-                    ),
-                  ],
+                      if (_selectedDate != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text(
+                            DateFormat('dd MMM yyyy').format(_selectedDate!),
+                            style: TextStyle(
+                              color: Colors.grey[600],
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                      if (_includeHotelStay)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Text(
+                            '${_tripDays} ${_tripDays == 1 ? 'night' : 'nights'}',
+                            style: TextStyle(
+                              color: Colors.grey[600],
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
+                Expanded(
+                  flex: 3,
+                  child: ElevatedButton(
+                    onPressed: _selectedDarshanOptionId != null &&
+                            _selectedDate != null &&
+                            (!_includeHotelStay ||
+                                (_includeHotelStay &&
+                                    _selectedHotelOptionId != null))
+                        ? () {
+                            final darshanOption = temple.darshanOptions
+                                .firstWhere((opt) =>
+                                    opt.id == _selectedDarshanOptionId!);
+
+                            HotelOption? selectedHotel;
+                            if (_includeHotelStay &&
+                                _selectedHotelOptionId != null) {
+                              selectedHotel = _hotelOptions.firstWhere(
+                                (hotel) => hotel.id == _selectedHotelOptionId!,
+                              );
+                            }
+
+                            context.pushNamed('bookNow', extra: {
+                              'templeId': temple.id,
+                              'darshanOptionId': _selectedDarshanOptionId!,
+                              'selectedDate': _selectedDate!,
+                              'includeHotelStay': _includeHotelStay,
+                              'tripDays': _tripDays,
+                              'hotelOption': selectedHotel,
+                              
+                            });
+                          }
+                        : null,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF8B5CF6),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      elevation: 0,
+                      shadowColor: const Color(0xFF8B5CF6).withOpacity(0.3),
+                    ),
+                    child: const Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.book_online_rounded, size: 18),
+                        SizedBox(width: 6),
+                        Text(
+                          'Book Now',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
         ),
@@ -968,6 +1101,446 @@ class _TempleDetailScreenState extends State<TempleDetailScreen> {
     );
   }
 
+  Widget _buildTripPlanningSection(BuildContext context, Temple temple) {
+    final checkOutDate = _selectedDate!.add(Duration(days: _tripDays));
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.grey.shade200),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.grey.withOpacity(0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Trip Planning',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: Color(0xFF1F2937),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Customize your spiritual journey',
+            style: TextStyle(
+              color: Colors.grey[600],
+              fontSize: 14,
+            ),
+          ),
+          const SizedBox(height: 20),
+
+          // Hotel Stay Toggle
+          Card(
+            elevation: 2,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: SwitchListTile(
+              title: const Text(
+                'Include Hotel Stay',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF1F2937),
+                ),
+              ),
+              subtitle: Text(
+                'Stay comfortably near the temple',
+                style: TextStyle(
+                  color: Colors.grey[600],
+                  fontSize: 14,
+                ),
+              ),
+              secondary: Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF8B5CF6).withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.hotel_rounded,
+                  color: Color(0xFF8B5CF6),
+                  size: 24,
+                ),
+              ),
+              value: _includeHotelStay,
+              onChanged: (value) {
+                setState(() {
+                  _includeHotelStay = value;
+                  if (!value) {
+                    _selectedHotelOptionId = null;
+                  }
+                });
+              },
+              activeColor: const Color(0xFF8B5CF6),
+            ),
+          ),
+
+          // Trip Duration
+          if (_includeHotelStay) ...[
+            const SizedBox(height: 20),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Trip Duration',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.grey[800],
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'How many nights would you like to stay?',
+                  style: TextStyle(
+                    color: Colors.grey[600],
+                    fontSize: 14,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '$_tripDays ${_tripDays == 1 ? 'night' : 'nights'}',
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF1F2937),
+                        ),
+                      ),
+                    ),
+                    Row(
+                      children: [
+                        IconButton(
+                          onPressed: _tripDays > 1
+                              ? () {
+                                  setState(() {
+                                    _tripDays--;
+                                  });
+                                }
+                              : null,
+                          icon: Container(
+                            decoration: BoxDecoration(
+                              color: _tripDays > 1
+                                  ? const Color(0xFF8B5CF6).withOpacity(0.1)
+                                  : Colors.grey.shade200,
+                              shape: BoxShape.circle,
+                            ),
+                            padding: const EdgeInsets.all(4),
+                            child: Icon(
+                              Icons.remove,
+                              size: 20,
+                              color: _tripDays > 1
+                                  ? const Color(0xFF8B5CF6)
+                                  : Colors.grey,
+                            ),
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: Colors.grey.shade50,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: Colors.grey.shade300),
+                          ),
+                          child: Text(
+                            '$_tripDays',
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFF1F2937),
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: _tripDays < 7
+                              ? () {
+                                  setState(() {
+                                    _tripDays++;
+                                  });
+                                }
+                              : null,
+                          icon: Container(
+                            decoration: BoxDecoration(
+                              color: _tripDays < 7
+                                  ? const Color(0xFF8B5CF6).withOpacity(0.1)
+                                  : Colors.grey.shade200,
+                              shape: BoxShape.circle,
+                            ),
+                            padding: const EdgeInsets.all(4),
+                            child: Icon(
+                              Icons.add,
+                              size: 20,
+                              color: _tripDays < 7
+                                  ? const Color(0xFF8B5CF6)
+                                  : Colors.grey,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF0F9FF),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                        color: const Color(0xFF0EA5E9).withOpacity(0.2)),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.calendar_month_rounded,
+                        color: const Color(0xFF0EA5E9),
+                        size: 20,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Trip Dates',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.grey[700],
+                              ),
+                            ),
+                            Text(
+                              '${DateFormat('MMM dd').format(_selectedDate!)} - ${DateFormat('MMM dd, yyyy').format(checkOutDate)}',
+                              style: const TextStyle(
+                                fontSize: 14,
+                                color: Color(0xFF1F2937),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHotelOptionsSection(BuildContext context, Color primaryColor) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Select Hotel',
+          style: TextStyle(
+            fontSize: 22,
+            fontWeight: FontWeight.bold,
+            color: Color(0xFF1F2937),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Choose from our curated hotels near the temple',
+          style: TextStyle(
+            color: Colors.grey[600],
+            fontSize: 14,
+          ),
+        ),
+        const SizedBox(height: 16),
+        ..._hotelOptions.map((hotel) {
+          final isSelected = _selectedHotelOptionId == hotel.id;
+          final totalPrice = hotel.pricePerNight * _tripDays;
+
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Card(
+              elevation: 2,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+                side: BorderSide(
+                  color:
+                      isSelected ? primaryColor : Colors.grey.withOpacity(0.2),
+                  width: isSelected ? 2 : 1,
+                ),
+              ),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () {
+                  setState(() {
+                    _selectedHotelOptionId = hotel.id;
+                  });
+                },
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: primaryColor.withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Icon(
+                              Icons.hotel_rounded,
+                              color: Color(0xFF8B5CF6),
+                              size: 24,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  hotel.name,
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                    color: Color(0xFF1F2937),
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Row(
+                                  children: [
+                                    Icon(
+                                      Icons.star,
+                                      color: Colors.amber.shade600,
+                                      size: 16,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      hotel.rating.toString(),
+                                      style: TextStyle(
+                                        color: Colors.grey[700],
+                                        fontSize: 14,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Icon(
+                                      Icons.location_on,
+                                      color: Colors.grey[600],
+                                      size: 14,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      hotel.distanceFromTemple,
+                                      style: TextStyle(
+                                        color: Colors.grey[600],
+                                        fontSize: 14,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Text(
+                                '₹${hotel.pricePerNight}/night',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                  color: primaryColor,
+                                ),
+                              ),
+                              Text(
+                                '₹${totalPrice.toInt()} total',
+                                style: TextStyle(
+                                  color: Colors.grey[600],
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      // Amenities
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        children: hotel.amenities
+                            .map((amenity) => Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 8, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF10B981)
+                                        .withOpacity(0.08),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    amenity,
+                                    style: const TextStyle(
+                                      color: Color(0xFF10B981),
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ))
+                            .toList(),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        }).toList(),
+      ],
+    );
+  }
+
+  Widget _buildPriceRow(String label, String amount, {bool isTotal = false}) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              color: Colors.grey[600],
+              fontSize: isTotal ? 14 : 12,
+              fontWeight: isTotal ? FontWeight.w600 : FontWeight.normal,
+            ),
+          ),
+          Text(
+            amount,
+            style: TextStyle(
+              color: isTotal ? const Color(0xFF8B5CF6) : Colors.grey[800],
+              fontSize: isTotal ? 16 : 12,
+              fontWeight: isTotal ? FontWeight.bold : FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildInfoSection(
     String title,
     List<String> items,
@@ -1024,4 +1597,23 @@ class _TempleDetailScreenState extends State<TempleDetailScreen> {
       ],
     );
   }
+}
+
+// Hotel Option Model
+class HotelOption {
+  final String id;
+  final String name;
+  final double pricePerNight;
+  final double rating;
+  final List<String> amenities;
+  final String distanceFromTemple;
+
+  HotelOption({
+    required this.id,
+    required this.name,
+    required this.pricePerNight,
+    required this.rating,
+    required this.amenities,
+    required this.distanceFromTemple,
+  });
 }

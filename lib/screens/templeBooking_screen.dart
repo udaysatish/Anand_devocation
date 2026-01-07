@@ -105,6 +105,7 @@ class _TempleBookingScreenState extends State<TempleBookingScreen> {
       templeName: widget.temple.name,
       darshanType: widget.darshanOption.type,
       amount: widget.darshanOption.price,
+     
       // bookingDate: DateTime.now(),
       // bookingId: 'B${DateTime.now().millisecondsSinceEpoch}',
       // status: 'Confirmed',

@@ -286,7 +286,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       ),
       actions: [
         IconButton(
-          onPressed: () => _showSignInModal(context),
+          onPressed: () => context.go(AppRoutes.profileScreen),
+          // _showSignInModal(context),
           icon:
               const Icon(Icons.person_2_rounded, color: Colors.white, size: 20),
           tooltip: 'Sign In',
@@ -969,7 +970,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     String subtitle = '';
     String imageUrl = '';
     String location = '';
-    double price = 0;
+    // double price = 0;
     int days = 0;
     String id = ''; // Add this
 
@@ -978,7 +979,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       subtitle = destination.description ?? '';
       imageUrl = destination.images.isNotEmpty ? destination.images.first : '';
       location = destination.location;
-      price = 1000; // Default temple entry
+      // price = 1000; // Default temple entry
       id = destination.id?.toString() ??
           destination.templeId?.toString() ??
           ''; // Extract ID
@@ -988,7 +989,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       subtitle = destination.description;
       imageUrl = destination.image;
       location = destination.destination;
-      price = destination.startingPrice.toDouble();
+      // price = destination.startingPrice.toDouble();
       days = destination.days;
       id = destination.id?.toString() ??
           destination.packageId?.toString() ??
@@ -999,7 +1000,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       subtitle = destination.description;
       imageUrl = destination.image;
       location = destination.location;
-      price = 0; // Free entry for festivals
+      // price = 0; // Free entry for festivals
       id = destination.id?.toString() ??
           destination.festivalId?.toString() ??
           ''; // Extract ID
@@ -1168,16 +1169,16 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                               fontSize: 12,
                             ),
                           ),
-                          Text(
-                            price > 0
-                                ? '₹${price.toStringAsFixed(0)}'
-                                : 'Free Entry',
-                            style: TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
-                              color: primaryColor,
-                            ),
-                          ),
+                          // Text(
+                          //   // price > 0
+                          //       ? '₹${price.toStringAsFixed(0)}'
+                          //       : 'Free Entry',
+                          //   style: TextStyle(
+                          //     fontSize: 20,
+                          //     fontWeight: FontWeight.bold,
+                          //     color: primaryColor,
+                          //   ),
+                          // ),
                         ],
                       ),
                       ElevatedButton(
@@ -2127,8 +2128,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                     title: 'Sign In',
                     isHighlighted: true,
                     onTap: () {
-                      _closeDrawer(context);
-                      _showSignInModal(context);
+                      context.goNamed(AppRoutes.profileScreen);
+                      // _closeDrawer(context);
+                      // _showSignInModal(context);
                     },
                     primaryColor: primaryColor,
                   ),

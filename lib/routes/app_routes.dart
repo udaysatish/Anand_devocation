@@ -5,6 +5,7 @@ import 'package:anand_dev/screens/booking_screens/add0n_screen.dart';
 import 'package:anand_dev/screens/booking_screens/booking_confirmation_screen.dart';
 import 'package:anand_dev/screens/booking_screens/date_slot_screen.dart';
 import 'package:anand_dev/screens/booking_screens/devotee_screen.dart';
+import 'package:anand_dev/screens/bottom_nav_screens/profile_screen.dart';
 import 'package:anand_dev/screens/festival_detail_screen.dart';
 import 'package:anand_dev/screens/pilgrimage_detail_screen.dart';
 import 'package:anand_dev/screens/templeBooking_screen.dart';
@@ -53,6 +54,7 @@ class AppRoutes {
   static const String templeScreen = '/temple-booking';
   static const String travelDetail = '/travel-detail';
   static const String templebooking = '/temple-booking';
+  static const String profileScreen = '/profile-screen';
 
   // GoRouter configuration
   static final GoRouter router = GoRouter(
@@ -99,6 +101,15 @@ class AppRoutes {
         name: 'home',
         pageBuilder: (context, state) => const MaterialPage(
           child: HomeWrapper(),
+        ),
+      ),
+
+      //Profile Screen
+      GoRoute(
+        path: profileScreen,
+        name: 'profileScreen',
+        pageBuilder: (context, state) => const MaterialPage(
+          child: ProfileScreen(),
         ),
       ),
 
@@ -204,29 +215,32 @@ class AppRoutes {
           );
         },
       ),
-     GoRoute(
-  path: '/book-now',
-  name: 'bookNow',
-  builder: (context, state) {
-    final extra = state.extra as Map<String, dynamic>;
-    return BookNowScreen(
-      templeId: extra['templeId'],
-      darshanOptionId: extra['darshanOptionId'],
-      selectedDate: extra['selectedDate'],
-    );
-  },
-),
-GoRoute(
-  path: '/booking-confirmation',
-  name: 'bookingConfirmation',
-  builder: (context, state) {
-    final extra = state.extra as Map<String, dynamic>;
-    return BookingConfirmationNowScreen(
-      temple: extra['temple'],
-      darshanOption: extra['darshanOption'],
-    );
-  },
-),
+      GoRoute(
+        path: '/book-now',
+        name: 'bookNow',
+        builder: (context, state) {
+          final extra = state.extra as Map<String, dynamic>;
+          return BookNowScreen(
+            templeId: extra['templeId'],
+            darshanOptionId: extra['darshanOptionId'],
+            selectedDate: extra['selectedDate'],
+            includeHotelStay: extra['includeHotelStay'] ?? false,
+            tripDays: extra['tripDays'] ?? 1,
+            hotelOption: extra['hotelOption'],
+          );
+        },
+      ),
+      GoRoute(
+        path: '/booking-confirmation',
+        name: 'bookingConfirmation',
+        builder: (context, state) {
+          final extra = state.extra as Map<String, dynamic>;
+          return BookingConfirmationNowScreen(
+            temple: extra['temple'],
+            darshanOption: extra['darshanOption'],
+          );
+        },
+      ),
 
       // Theme Settings
       GoRoute(

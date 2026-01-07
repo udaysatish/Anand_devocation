@@ -1229,6 +1229,7 @@ class BookingProvider with ChangeNotifier {
     required String templeName,
     required String darshanType,
     required double amount,
+    
   }) {
     // Generate a unique ID for the booking
     final bookingId = DateTime.now().millisecondsSinceEpoch.toString();

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:anand_dev/routes/app_routes.dart';
 import 'package:anand_dev/providers/onboarding_provider.dart';
@@ -200,7 +201,7 @@ class OnboardingScreen extends StatelessWidget {
                     onboardingProvider.nextPage();
                   } else {
                     await authProvider.completeOnboarding();
-                    Navigator.pushReplacementNamed(context, AppRoutes.login);
+                    context.go(AppRoutes.login);
                   }
                 },
                 style: ElevatedButton.styleFrom(

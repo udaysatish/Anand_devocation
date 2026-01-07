@@ -1,4 +1,5 @@
 import 'package:anand_dev/screens/booking_history_screen.dart';
+import 'package:anand_dev/screens/bottom_nav_screens/exploretemples.dart';
 import 'package:flutter/material.dart';
 import 'package:anand_dev/screens/home_screen.dart';
 import 'package:anand_dev/screens/trips/my_trip_screen.dart';
@@ -19,7 +20,8 @@ class _HomeWrapperState extends State<HomeWrapper> {
     const HomeScreen(),
     // const DevocationBookingScreen(),
     const MyTripsScreen(),
-    const BookingHistoryScreen(),
+    const ExploreTemplesScreen(),
+    // const BookingHistoryScreen(),
     const ProfileScreen(),
   ];
 
@@ -56,12 +58,12 @@ class _HomeWrapperState extends State<HomeWrapper> {
             BottomNavigationBarItem(
               icon: Icon(Icons.book_online_outlined),
               activeIcon: Icon(Icons.book_online),
-              label: 'explore',
+              label: 'Bookings',
             ),
             BottomNavigationBarItem(
               icon: Icon(Icons.travel_explore_outlined),
               activeIcon: Icon(Icons.travel_explore),
-              label: 'Bookings',
+              label: 'Temples',
             ),
             BottomNavigationBarItem(
               icon: Icon(Icons.person_outlined),

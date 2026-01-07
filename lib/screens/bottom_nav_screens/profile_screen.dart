@@ -164,7 +164,7 @@ class ProfileScreen extends StatelessWidget {
 
                   // Stats Row
                   Container(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
                       color: Colors.white.withOpacity(0.15),
                       borderRadius: BorderRadius.circular(16),
